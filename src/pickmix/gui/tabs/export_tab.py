@@ -202,7 +202,7 @@ class ExportTab(QWidget):
                 else:
                     lines.append(
                         f'{name}: wrote {s.written} particles ({s.below_snr} below min SNR, {s.dropped_flagged} flagged dropped), '
-                        f'box {s.box_a:.0f} A = {s.box_px} px at {kind.extract_angpix:g} A/px, in {str(s.folder)!r}'
+                        f'box {s.box_a:.0f} A = {s.box_px} px at {kind.extract_angpix:g} A/px, in {str(s.folder)!r}, RELION import index {str(s.index)!r}'
                     )
             if 'csv' in formats:
                 try:

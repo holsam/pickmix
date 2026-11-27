@@ -30,6 +30,7 @@ class KindSummary:
     box_a: float
     box_px: int
     folder: Path
+    index: Path
 
 # CsvSummary: what a csv export of one kind wrote
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def recommend_box(kind: Kind, items: list[Item], *, percentile: float = 95.0) ->
     box_px = int(np.ceil(box_a / kind.extract_angpix))
     return box_a, box_px + box_px % 2
 
-# export_kind: write out_dir/relion/<kind>/particles.star and one NAME_coords.star per tomogram; a kind with a parent writes the subtomogram angles from parents and leaves out picks without one
+# export_kind: write out_dir/relion/<kind>/particles.star, one NAME_coords.star per tomogram and import_index.star for RELION 5 import; a kind with a parent writes the subtomogram angles from parents and leaves out picks without one
 def export_kind(
     name: str, kind: Kind, items: list[Item], tomos: dict[str, Tomogram], out_dir: Path,
     *, min_snr: float = 0.0, drop_flagged: bool = False, percentile: float = 95.0, parents: dict[int, Parent] | None = None,
@@ -89,10 +90,16 @@ def export_kind(
     for stale in folder.glob('*.star'):
         stale.unlink()
     write_star_loop(folder / 'particles.star', 'particles', columns, rows)
+    index_rows = []
     for tomogram in sorted({r[0] for r in rows}):
-        write_star_loop(folder / f'{tomogram}_coords.star', 'particles', columns, [r for r in rows if r[0] == tomogram])
+        coords = folder / f'{tomogram}_coords.star'
+        write_star_loop(coords, 'particles', columns, [r for r in rows if r[0] == tomogram])
+        index_rows.append([tomogram, coords.resolve()])
+    # absolute paths, so the index works from any RELION project on a shared filesystem
+    index = folder / 'import_index.star'
+    write_star_loop(index, '', ['rlnTomoName', 'rlnTomoImportParticleFile'], index_rows)
     box_a, box_px = recommend_box(kind, kept, percentile=percentile)
-    return KindSummary(name, len(kept), below, dropped, unmatched, box_a, box_px, folder)
+    return KindSummary(name, len(kept), below, dropped, unmatched, box_a, box_px, folder, index)
 
 # export_csv: write out_dir/csv/<kind>.csv, one row per pick passing the SNR and flag settings, with the pick and fitted centres in voxels, the fit's ring radius and box in Angstrom, SNR and flags
 def export_csv(

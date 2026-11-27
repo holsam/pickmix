@@ -60,6 +60,17 @@ class TestExport:
         export_kind('yellow', KIND, first[:1], {'T': TOMO, 'U': other}, tmp_path)
         assert not (tmp_path / 'relion' / 'yellow' / 'U_coords.star').exists()
 
+    # test_import_index: one absolute row per tomogram, rewritten on each export
+    def test_import_index(self, tmp_path: Path) -> None:
+        other = Tomogram('U', 'U', Path('u.mrc'), None, 5.36, (4, 6, 8), 1.34, (32, 24, 16))
+        items = [_item(1, 1, 1, 1, 1.0), (Pick(2, 'U', 'yellow', 1, 1, 1), _item(2, 1, 1, 1, 1.0)[1])]
+        s = export_kind('yellow', KIND, items, {'T': TOMO, 'U': other}, tmp_path)
+        rows = read_star_loop(s.index)
+        assert [r['rlnTomoName'] for r in rows] == ['T', 'U']
+        assert all(Path(r['rlnTomoImportParticleFile']).is_absolute() and Path(r['rlnTomoImportParticleFile']).exists() for r in rows)
+        s = export_kind('yellow', KIND, items[:1], {'T': TOMO, 'U': other}, tmp_path)
+        assert [r['rlnTomoName'] for r in read_star_loop(s.index)] == ['T']
+
     # test_recommend_box: a fixed box wins; otherwise a percentile of the fits, in even pixels
     def test_recommend_box(self) -> None:
         assert recommend_box(KIND, []) == (100, 10)
