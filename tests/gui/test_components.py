@@ -470,9 +470,9 @@ class TestToast:
         window = MainWindow()
         qtbot.addWidget(window)
         window.show()
-        notify('\n'.join(f'line {i}' for i in range(6)))
-        assert window.toast.text() == 'line 0\nline 1\nline 2\n...'
-        assert 'line 5' in capsys.readouterr().out
+        notify('\n'.join(f'line {i}' for i in range(10)))
+        assert window.toast.text() == '\n'.join(f'line {i}' for i in range(8)) + '\n...'
+        assert 'line 9' in capsys.readouterr().out
 
     # test_saved_gets_a_tick: a saved message starts with a green tick and is escaped, a plain one has no tick, and stdout never has it
     def test_saved_gets_a_tick(self, qtbot: QtBot, capsys) -> None:
@@ -482,8 +482,18 @@ class TestToast:
         notify('<b>x</b>', saved=True)
         assert '✓' in window.toast.text() and '&lt;b&gt;' in window.toast.text() and OK in window.toast.text()
         notify('<b>x</b>')
-        assert window.toast.text() == '<b>x</b>'
+        assert window.toast.text().replace('\u200b', '') == '<b>x</b>'
         assert '✓' not in capsys.readouterr().out
+
+    # test_top_right_wrapped: a long path wraps inside the window's top right corner and stays up longer
+    def test_top_right_wrapped(self, qtbot: QtBot) -> None:
+        window = MainWindow()
+        qtbot.addWidget(window)
+        window.show()
+        window.toast.show_message('wrote ' + '/very/long/path' * 40)
+        g = window.toast.geometry()
+        assert g.right() < window.width() and g.top() < 40 and g.width() <= 480 and g.height() > 40
+        assert window.toast._timer.interval() > 4000
 
     # test_hides_itself: the toast goes away after its time
     def test_hides_itself(self, qtbot: QtBot) -> None:
