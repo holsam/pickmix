@@ -317,6 +317,7 @@ class ReviewTab(QWidget):
             notify('No picks to validate')
             return
         self.validate_button.setEnabled(False)
+        notify(f'Validating {", ".join(names)}...')
         run_in_background(lambda: self.validate(names), self._validated, self._validate_failed)
 
     # validate: validate each kind, returning one line about each; a kind that cannot be validated says why in its line
@@ -336,7 +337,7 @@ class ReviewTab(QWidget):
     # _validated: say what validation found
     def _validated(self, lines: list[str]) -> None:
         self.validate_button.setEnabled(True)
-        notify('; '.join(lines))
+        notify('\n'.join(lines), saved=True)
 
     # _validate_failed: say why validation stopped
     def _validate_failed(self, message: str) -> None:

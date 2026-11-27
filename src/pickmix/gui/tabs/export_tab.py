@@ -200,10 +200,11 @@ class ExportTab(QWidget):
                 except ValueError as e:
                     lines.append(str(e))
                 else:
-                    lines.append(
-                        f'{name}: wrote {s.written} particles ({s.below_snr} below min SNR, {s.dropped_flagged} flagged dropped), '
-                        f'box {s.box_a:.0f} A = {s.box_px} px at {kind.extract_angpix:g} A/px, in {str(s.folder)!r}, RELION import index {str(s.index)!r}'
-                    )
+                    lines += [
+                        f'{name}: wrote {s.written} particles ({s.below_snr} below min SNR, {s.dropped_flagged} flagged dropped) '
+                        f'at box {s.box_a:.0f} A = {s.box_px} px at {kind.extract_angpix:g} A/px to {str(s.folder)!r}',
+                        f'{name}: wrote RELION import index to {str(s.index)!r}',
+                    ]
             if 'csv' in formats:
                 try:
                     c = export_csv(name, selected, config.out_dir, min_snr=min_snr, include_flagged=include)
